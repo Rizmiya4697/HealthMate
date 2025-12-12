@@ -4,7 +4,6 @@ workflows:
     max_build_duration: 120 # minutes
     environment:
       flutter: stable
-      xcode: none
       vars:
         KEYSTORE_BASE64: EncryptedString
         STORE_PASSWORD: EncryptedString
@@ -41,3 +40,4 @@ workflows:
 
     artifacts:
       - build/app/outputs/flutter-apk/*.apk
+
