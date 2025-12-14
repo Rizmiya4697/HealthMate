@@ -1,4 +1,7 @@
 // lib/features/health_records/data/health_db.dart
+
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import 'health_record_model.dart';
@@ -9,22 +12,33 @@ class HealthDB {
 
   HealthDB._init();
 
+  /// Prevent DB usage on Web / Windows
+  bool get _isAndroid =>
+      !kIsWeb && Platform.isAndroid;
+
   Future<Database> get database async {
+    if (!_isAndroid) {
+      throw Exception("SQLite not supported on this platform");
+    }
+
     if (_database != null) return _database!;
-    _database = await _initDB(
-      'health_records_v3.db',
-    ); // NEW DB → loads default data
+
+    _database = await _initDB('health_records_v3.db');
     return _database!;
   }
 
-  Future<Database> _initDB(String filePath) async {
+  Future<Database> _initDB(String fileName) async {
     final dbPath = await getDatabasesPath();
-    final path = join(dbPath, filePath);
+    final path = join(dbPath, fileName);
 
-    return await openDatabase(path, version: 1, onCreate: _createDB);
+    return await openDatabase(
+      path,
+      version: 1,
+      onCreate: _createDB,
+    );
   }
 
-  Future _createDB(Database db, int version) async {
+  Future<void> _createDB(Database db, int version) async {
     await db.execute('''
       CREATE TABLE health_records (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -35,59 +49,32 @@ class HealthDB {
       )
     ''');
 
-    // ⭐ Today's date (YYYY-MM-DD)
-    final String today = DateTime.now().toString().substring(0, 10);
+    final today = DateTime.now().toIso8601String().substring(0, 10);
 
-    // ⭐ Insert default record for TODAY
     await db.insert('health_records', {
       'date': today,
       'steps': 6000,
       'calories': 250,
       'water': 1500,
     });
-
-    // ⭐ Sample record 1
-    await db.insert('health_records', {
-      'date': '2025-01-01',
-      'steps': 5000,
-      'calories': 200,
-      'water': 1200,
-    });
-
-    // ⭐ Sample record 2
-    await db.insert('health_records', {
-      'date': '2025-01-02',
-      'steps': 7500,
-      'calories': 350,
-      'water': 1600,
-    });
-
-    // ⭐ Sample record 3
-    await db.insert('health_records', {
-      'date': '2025-01-03',
-      'steps': 9000,
-      'calories': 400,
-      'water': 1800,
-    });
   }
 
-  // ⭐ Insert new record
   Future<int> insertRecord(HealthRecord record) async {
-    final db = await instance.database;
-    return await db.insert('health_records', record.toMap());
+    final db = await database;
+    return db.insert('health_records', record.toMap());
   }
 
-  // ⭐ Retrieve all records
   Future<List<HealthRecord>> getRecords() async {
-    final db = await instance.database;
-    final result = await db.query('health_records', orderBy: 'date DESC');
+    final db = await database;
+    final result =
+        await db.query('health_records', orderBy: 'date DESC');
+
     return result.map((e) => HealthRecord.fromMap(e)).toList();
   }
 
-  // ⭐ Update record
   Future<int> updateRecord(HealthRecord record) async {
-    final db = await instance.database;
-    return await db.update(
+    final db = await database;
+    return db.update(
       'health_records',
       record.toMap(),
       where: 'id = ?',
@@ -95,15 +82,17 @@ class HealthDB {
     );
   }
 
-  // ⭐ Delete record
   Future<int> deleteRecord(int id) async {
-    final db = await instance.database;
-    return await db.delete('health_records', where: 'id = ?', whereArgs: [id]);
+    final db = await database;
+    return db.delete(
+      'health_records',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
   }
 
-  // ⭐ Search records by date
   Future<List<HealthRecord>> searchByDate(String date) async {
-    final db = await instance.database;
+    final db = await database;
     final result = await db.query(
       'health_records',
       where: 'date LIKE ?',
@@ -113,4 +102,3 @@ class HealthDB {
     return result.map((e) => HealthRecord.fromMap(e)).toList();
   }
 }
-
