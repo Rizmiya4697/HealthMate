@@ -113,3 +113,4 @@ class HealthDB {
     return result.map((e) => HealthRecord.fromMap(e)).toList();
   }
 }
+
