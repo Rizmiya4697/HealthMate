@@ -1,18 +1,8 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:sqflite/sqflite.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:healthmate_app/features/health_records/pages/splash_screen.dart';
+import 'features/health_records/pages/splash_screen.dart';
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // ✅ WINDOWS FIX
-  if (Platform.isWindows) {
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
-  }
-
   runApp(const MyApp());
 }
 
@@ -27,4 +17,5 @@ class MyApp extends StatelessWidget {
     );
   }
 }
+
 
